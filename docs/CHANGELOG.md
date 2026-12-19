@@ -4,6 +4,11 @@ All notable changes to `iwq-umbrella` are documented in this file.
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.2.1] - 2026-12-19
+
+### Changed
+- Updated `docs/CONTRACTS.md` and `docs/CHECKPOINT.md` for `iwq v0.2.1` (SQLite connection closing, YAML block-list frontmatter parsing, Phase 2 `TemporalQueueBackend` transports/signals, Phase 3 read-side HydraDB `lineage` projection and CLI subcommands) and `iwq-dispatcher v0.1.1` (loopback proxy bypass, `BiltermHttpClient` `playbook.run` RPC wiring, and `scripts/soak_test.py` Phase 2b concurrent soak harness).
+
 ## [0.2.0] - 2026-12-19
 
 ### Added

@@ -26,6 +26,13 @@ All Part 1 intake surfaces use only the Python standard library. Queue commands 
 | `iwq events [<id>]` | Query append-only `idea_events` audit ledger | `--limit`, `--url` |
 | `iwq doctor` | Verify DB connectivity, WAL mode, or HTTP daemon health | `--url`, `--json` |
 | `iwq serve` | Start loopback `iwq-httpd` server (`127.0.0.1:8796`) | `--bind 127.0.0.1:8796` |
+| `iwq lineage export` | Export read-side lineage graph to OpenCypher or JSON (`ADR-003`) | `--db`, `--out`, `--format cypher\|json`, `--json` |
+| `iwq lineage project` | Incrementally project new `idea_events` to HydraDB HTTP (`POST /v1/cypher`) | `--db`, `--hydradb-url`, `--cursor`, `--dry-run`, `--json` |
+| `iwq lineage query` | Local GraphRAG lineage query over `Idea`, `Repository`, or `Capability` | `--db`, `--idea\|--repo\|--cap`, `--json` |
+
+`parse_idea_markdown` supports both inline YAML lists (`tags: [a, b]`) and block lists (`tags:\n  - a\n  - b`, including `caps:` / `capabilities_required:`, quoted items, and inline comments).
+
+Phase 2 `TemporalQueueBackend` defines `TemporalTransport` with `InMemoryTemporalTransport` (for offline workflow, signal `approve_ship`/`pause_execution`/`resume_execution`/`cancel_idea`, state query, and Saga compensation tests) and lazy-imported `TemporalSdkTransport` (`build_idea_workflow_classes`, `create_temporal_worker`), preserving zero runtime dependencies (`dependencies = []`).
 
 ## 2. `iwq-httpd` HTTP & MCP Contract (`127.0.0.1:8796`)
 
@@ -85,4 +92,6 @@ If `dboot-httpd` is unreachable within 2 seconds, `dispatcher` falls back to `~/
 
 ## 5. `bilterm` Playbook & HTTP RPC Contract (`127.0.0.1:8088`)
 
-Generated playbooks follow `bilterm run <file.toml>` syntax (`[[steps]]` with `action = "colon"` for `:vsplit`, `:split`, `:agent enable on`, `:agent name <pane> <agent>` and `action = "feed_output"` with OSC 133 `C`/`D` sequences). Live daemon control uses `POST http://127.0.0.1:8088/rpc` with `Authorization: Bearer <token>` read from `$XDG_RUNTIME_DIR/bilterm/bilterm-http.token`.
+Generated playbooks follow `bilterm run <file.toml>` syntax (`[[steps]]` with `action = "colon"` for `:vsplit`, `:split`, `:agent enable on`, `:agent name <pane> <agent>` and `action = "feed_output"` with OSC 133 `C`/`D` sequences). Live daemon control uses `POST http://127.0.0.1:8088/rpc` with `Authorization: Bearer <token>` read from `$XDG_RUNTIME_DIR/bilterm/bilterm-http.token`. When `DispatcherEngine` receives a `bilterm_client` whose `is_available()` probe succeeds, `bilterm` jobs dispatch via `playbook.run` RPC (`transport: "bilterm-rpc"`) before falling back to `bilterm run <playbook.toml>`.
+
+Loopback HTTP clients across `iwq` and `dispatcher` bypass inherited `HTTP_PROXY` for `127.0.0.1`, `localhost`, and `::1`. Concurrent end-to-end soak verification is available via `dispatcher/scripts/soak_test.py --jobs N --concurrency C --mode dry-run|mock-bilterm --json`.
