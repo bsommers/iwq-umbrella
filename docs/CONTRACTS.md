@@ -2,24 +2,29 @@
 
 This document summarizes the canonical interfaces shared between `iwq-umbrella`, `iwq`, and `dispatcher`. Machine-readable schemas live in `schemas/*.schema.json` and `contracts/iwq-openapi.yaml`.
 
-## 1. `iwq` CLI Contract (`iwq`)
+## 1. `iwq` CLI & Intake Surfaces Contract (`iwq`, `iwq-tui`, `iwq-gui`)
 
-All commands accept `--db <path>` (defaults to `$IWQ_DB` or `~/.local/share/iwq/iwq.db`) and `--json` for structured JSON output.
+All Part 1 intake surfaces use only the Python standard library. Queue commands accept `--db <path>` (defaults to `$IWQ_DB` or `~/.local/share/iwq/iwq.db`) and `--json`; intake surfaces (`add`, `capture`, `ingest`, `tui`, `gui`, `list`, `show`, `cancel`, `reap-expired`, `events`, `doctor`) also accept `--url <http://127.0.0.1:8796>` via `IntakeClient`.
 
-| Command | Purpose | Key Flags |
+| Command / Launcher | Purpose | Key Flags |
 | --- | --- | --- |
 | `iwq init` | Initialize SQLite WAL schema idempotently | `--db` |
 | `iwq enqueue` | Enqueue an idea (idempotent by `idempotency_key`) | `--title`, `--spec FILE\|-`, `--priority 0..100`, `--profile`, `--repo`, `--tags a,b`, `--caps x,y`, `--max-attempts 3`, `--idempotency-key` |
-| `iwq list` | List ideas filtered by status | `--status`, `--limit` |
-| `iwq show <id>` | Show single `IdeaItem` and optional audit events | `--events` |
+| `iwq add` | Rapid single-command idea intake (`v0.2.0`) | `<title>` / `--title`, `--spec`, `--priority`, `--profile`, `--repo`, `--tags`, `--caps`, `--url` |
+| `iwq capture` | Open `$VISUAL`/`$EDITOR` Markdown template with `---` frontmatter (`v0.2.0`) | `--title`, `--profile`, `--priority`, `--url` |
+| `iwq ingest` | Ingest a `.md` file or folder of `*.md` files idempotently (`v0.2.0`) | `<path>`, `--watch`, `--interval`, `--url` |
+| `iwq tui` / `bin/iwq-tui` | Launch zero-dependency `curses` interactive TUI (`v0.2.0`) | `--db`, `--url` |
+| `iwq gui` / `bin/iwq-gui` | Launch native `tkinter`/`ttk` desktop GUI (`v0.2.0`) | `--db`, `--url` |
+| `iwq list` | List ideas filtered by status | `--status`, `--limit`, `--url` |
+| `iwq show <id>` | Show single `IdeaItem` and optional audit events | `--events`, `--url` |
 | `iwq claim` | Atomically lease highest-priority `pending` idea | `--worker`, `--ttl 300`, `--profiles a,b` |
 | `iwq heartbeat <id>` | Renew lease & optionally update active phase | `--worker`, `--epoch`, `--ttl`, `--status` |
 | `iwq complete <id>` | Mark leased idea `completed` (fenced by `epoch`) | `--worker`, `--epoch`, `--result-json` |
 | `iwq fail <id>` | Record failure; requeue or move to `dead_letter`/`failed` | `--worker`, `--epoch`, `--error`, `--retryable\|--no-retry` |
-| `iwq cancel <id>` | Cancel non-terminal idea | `--reason` |
-| `iwq reap-expired` | Requeue or dead-letter expired active leases | `--json` |
-| `iwq events [<id>]` | Query append-only `idea_events` audit ledger | `--limit` |
-| `iwq doctor` | Verify DB connectivity, WAL mode, and schema version | `--json` |
+| `iwq cancel <id>` | Cancel non-terminal idea | `--reason`, `--url` |
+| `iwq reap-expired` | Requeue or dead-letter expired active leases | `--url`, `--json` |
+| `iwq events [<id>]` | Query append-only `idea_events` audit ledger | `--limit`, `--url` |
+| `iwq doctor` | Verify DB connectivity, WAL mode, or HTTP daemon health | `--url`, `--json` |
 | `iwq serve` | Start loopback `iwq-httpd` server (`127.0.0.1:8796`) | `--bind 127.0.0.1:8796` |
 
 ## 2. `iwq-httpd` HTTP & MCP Contract (`127.0.0.1:8796`)
@@ -29,8 +34,14 @@ Security guards:
 - Rejects non-loopback `Host` headers (`403 Forbidden`).
 - Rejects `Sec-Fetch-Site: cross-site` and `same-site` (`403 Forbidden`).
 
-REST endpoints:
-- `GET /health` -> `200 {"ok": true, "service": "iwq-httpd", "version": "0.1.0", "backend": "sqlite-wal"}`
+Web Frontend & SSE endpoints:
+- `GET /` -> `200 text/html; charset=utf-8` (embedded Web Frontend, `Content-Security-Policy: default-src 'self'`)
+- `GET /ui/app.css` -> `200 text/css; charset=utf-8`
+- `GET /ui/app.js` -> `200 application/javascript; charset=utf-8`
+- `GET /v1/events/stream?since=0&max_events=0&timeout=0` -> `200 text/event-stream` (live `IdeaEvent` SSE frames + keepalives)
+
+REST & MCP endpoints:
+- `GET /health` -> `200 {"ok": true, "service": "iwq-httpd", "version": "...", "backend": "sqlite-wal", "loopback_only": true, "total_ideas": N, "pending_ideas": N}`
 - `GET /v1/ideas?status=...&limit=...` -> `200 {"ideas": [...]}`
 - `POST /v1/ideas` -> `201 Created` (`{"idea": {...}, "deduplicated": false}`) or `200 OK` (`"deduplicated": true`)
 - `GET /v1/ideas/{idea_id}` -> `200 {"idea": {...}}` or `404`
@@ -44,7 +55,7 @@ REST endpoints:
 - `POST /mcp` -> JSON-RPC 2.0 (`initialize`, `tools/list`, `tools/call`)
 
 MCP tools (`iwq-mcp` stdio and `POST /mcp`):
-`iwq_enqueue`, `iwq_list`, `iwq_show`, `iwq_claim`, `iwq_heartbeat`, `iwq_complete`, `iwq_fail`, `iwq_reap_expired`, `iwq_events`.
+`iwq_enqueue`, `iwq_list`, `iwq_show`, `iwq_claim`, `iwq_heartbeat`, `iwq_complete`, `iwq_fail`, `iwq_reap_expired`, `iwq_events`, `iwq_cancel`.
 
 ## 3. `dispatcher` CLI Contract (`iwq-dispatch`)
 

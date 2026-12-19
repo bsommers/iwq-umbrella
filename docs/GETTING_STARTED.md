@@ -28,10 +28,35 @@ cd ../iwq
 ./bin/iwq-httpd --db /tmp/iwq-demo.db --bind 127.0.0.1:8796
 ```
 
-## 4. Enqueue an Idea & Dispatch a Worker (Terminal 2)
+## 4. Capture Ideas (`add`, `capture`, `ingest`, TUI, GUI, Web UI)
+
+All Part 1 intake surfaces use stdlib only and work against either `--db` or a live `iwq-httpd` via `--url`:
 
 ```bash
-# Enqueue a new idea
+cd ../iwq
+
+# Quick intake (or full enqueue with --spec)
+./bin/iwq add --url http://127.0.0.1:8796 "CLI JSON Diff Utility" --profile darkos-cvm --priority 80
+
+# Open $VISUAL/$EDITOR with YAML-style Markdown frontmatter template
+./bin/iwq capture --url http://127.0.0.1:8796
+
+# Ingest a Markdown file or folder (optionally --watch)
+./bin/iwq ingest --url http://127.0.0.1:8796 ./examples/ideas/
+
+# Interactive terminal UI (curses) or native desktop GUI (tkinter)
+./bin/iwq-tui --url http://127.0.0.1:8796
+./bin/iwq-gui --url http://127.0.0.1:8796
+
+# Browser Web Frontend & live SSE event stream
+xdg-open http://127.0.0.1:8796/
+curl -N "http://127.0.0.1:8796/v1/events/stream?since=0&max_events=5&timeout=2"
+```
+
+## 5. Dispatch a Worker & Inspect Audit Trail (Terminal 2)
+
+```bash
+# Enqueue via canonical CLI if targeting SQLite directly
 cd ../iwq
 ./bin/iwq enqueue --db /tmp/iwq-demo.db \
   --title "CLI JSON Diff Utility" \
@@ -45,11 +70,8 @@ cd ../dispatcher
 
 # Run a single dry-run dispatch cycle (claims, plans, renders bilterm playbook, heartbeats, completes)
 ./bin/iwq-dispatch once --iwq-url http://127.0.0.1:8796 --worker demo-w1 --dry-run --json
-```
 
-## 5. Inspect Audit Trail
-
-```bash
+# Inspect audit trail
 cd ../iwq
 ./bin/iwq list --db /tmp/iwq-demo.db --json
 ./bin/iwq events --db /tmp/iwq-demo.db --json

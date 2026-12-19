@@ -4,7 +4,8 @@
 
 ```mermaid
 flowchart LR
-    User["Human / Agent / Trigger"] -->|"iwq enqueue / POST /v1/ideas"| IWQ["Part 1: iwq (CLI + iwq-httpd :8796 + iwq-mcp)"]
+    User["Human / Agent / Trigger"] -->|"CLI add/capture/ingest · TUI · GUI · Web UI"| IWQ["Part 1: iwq (CLI + iwq-tui + iwq-gui + iwq-httpd :8796 + iwq-mcp)"]
+    IWQ -->|"SSE /v1/events/stream"| WebUI["Embedded Web Frontend (/ + /ui/*)"]
     IWQ -->|"BEGIN IMMEDIATE WAL + lease_epoch"| DB[("SQLite WAL: iwq.db")]
     IWQ -.->|"Phase 2 Optional"| Temp["Temporal Server (IdeaWorkflow)"]
     IWQ -.->|"Phase 3 Optional"| Hydra["HydraDB (Lineage GraphRAG)"]
@@ -30,7 +31,7 @@ All local services bind strictly to loopback (`127.0.0.1` / `localhost` / `::1`)
 | Service | Default Bind | Auth | Role in IWQ Ecosystem |
 | --- | --- | --- | --- |
 | `dboot-httpd` (`dboot-mcp`) | `127.0.0.1:8795` | None (Host/Sec-Fetch guarded) | Unified repository & tool registry MCP (`catalog_search`, `catalog_where`, `dfind`, `host_probe`) |
-| `iwq-httpd` (`iwq-mcp`) | `127.0.0.1:8796` | None (Host/Sec-Fetch guarded) | Durable Idea Work Queue REST + Streamable HTTP MCP |
+| `iwq-httpd` (`iwq-mcp`) | `127.0.0.1:8796` | None (Host/Sec-Fetch guarded) | Durable Idea Work Queue REST + Web UI (`/`) + SSE (`/v1/events/stream`) + Streamable HTTP MCP |
 | `bilterm` HTTP daemon | `127.0.0.1:8088` | Bearer token (`$XDG_RUNTIME_DIR/bilterm/bilterm-http.token`) | Composite-pane terminal multiplexer JSON-RPC (`POST /rpc`) and SSE (`/events`) |
 | `cvm` daemon | `127.0.0.1:9800` | Bearer token (`~/.config/cvm/daemon_token`) | Isolated sandbox lifecycle control plane |
 | `buildwatch` | `127.0.0.1:8792` | CSRF + SSH config | Remote builder (`om1`) SSH & `flock` verification monitor |

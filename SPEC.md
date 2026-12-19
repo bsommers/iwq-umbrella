@@ -1,10 +1,10 @@
 # Master Two-Part Detailed Build Specification — Idea Work Queue (IWQ)
 
-- **Version**: `0.1.0`
+- **Version**: `0.2.0`
 - **Umbrella Repository**: `https://github.com/bsommers/iwq-umbrella` (local: `iwq-umbrella/`)
 - **Part 1 Repository**: `https://github.com/bsommers/iwq` (local: `iwq/`)
 - **Part 2 Repository**: `https://github.com/bsommers/iwq-dispatcher` (local: `dispatcher/`)
-- **Status**: `v0.1.0` canonical specification and runnable stdlib baseline
+- **Status**: `v0.2.0` canonical specification and runnable stdlib baseline
 
 ---
 
@@ -14,7 +14,7 @@ The **Idea Work Queue (IWQ)** system turns raw software ideas (prose specs, feat
 
 The architecture splits cleanly into two decoupled, contract-bound subsystems:
 
-1. **Part 1 (`iwq`) — Durable Idea Work Queue**: Accepts, deduplicates, prioritizes, leases, heartbeats, checkpoints, and records outcomes for software project ideas using an ACID **SQLite WAL** store with `BEGIN IMMEDIATE` transactions and monotonic `lease_epoch` fencing tokens, exposed via CLI, loopback HTTP (`127.0.0.1:8796`), and Model Context Protocol (`iwq-mcp` stdio and HTTP `/mcp`). Includes a pluggable `QueueBackend` contract for optional **Temporal** durable workflow execution (Phase 2) and **HydraDB** read-side idea-lineage graph projection (Phase 3).
+1. **Part 1 (`iwq`) — Durable Idea Work Queue**: Accepts, deduplicates, prioritizes, leases, heartbeats, checkpoints, and records outcomes for software project ideas using an ACID **SQLite WAL** store with `BEGIN IMMEDIATE` transactions and monotonic `lease_epoch` fencing tokens, exposed via stdlib-only intake surfaces: CLI (`iwq` including `add`, `capture`, `ingest`, `tui`, `gui`), standalone `iwq-tui` (`curses`) and `iwq-gui` (`tkinter`), loopback HTTP + embedded Web UI (`/` + SSE `/v1/events/stream` on `127.0.0.1:8796`), and Model Context Protocol (`iwq-mcp` stdio and HTTP `/mcp`). Includes a pluggable `QueueBackend` contract for optional **Temporal** durable workflow execution (Phase 2) and **HydraDB** read-side idea-lineage graph projection (Phase 3).
 2. **Part 2 (`dispatcher`) — Autonomous Worker Spawner & Orchestrator**: Claims leased items from `iwq`, queries the **Local Tool Registry** (`dboot-mcp` at `http://127.0.0.1:8795/mcp` with fallback to `~/.local/share/dboot/catalog.json` and `~/.local/share/swe-skills/tool-registry.json`) to resolve available local/remote execution substrates, generates deterministic `bilterm` TOML playbooks or drives `bilterm` HTTP RPC (`127.0.0.1:8088`), launches isolated workers (`darkos`, `cvm`, `mad`/`mads`, `prov-vm` / `*-devvm`, or `om1` remote SSH/flock builds), renews `lease_epoch` heartbeats, and commits final `complete`/`fail` transitions.
 
 ---
@@ -57,14 +57,23 @@ State transitions:
 - **HydraDB Lineage Projection (Phase 3)**:
   - Read-side asynchronous subscriber over `idea_events` projecting idea -> repository -> dependency -> capability graphs into HydraDB (`graph-node` / OpenCypher / Bolt). Never on the transactional enqueue/claim path (`docs/adr/003-hydradb-lineage-separation.md`).
 
-### 2.4 Part 1 Surface Contracts (`iwq`, `iwq-httpd`, `iwq-mcp`)
+### 2.4 Part 1 Surface Contracts (`iwq`, `iwq-httpd`, `iwq-mcp`, `iwq-tui`, `iwq-gui`)
 
-- **CLI (`bin/iwq`)**: `init`, `enqueue`, `list`, `show`, `claim`, `heartbeat`, `complete`, `fail`, `cancel`, `reap-expired`, `events`, `doctor`, `serve` — all accepting `--db PATH` (`IWQ_DB`) and `--json`.
-- **Loopback HTTP (`bin/iwq-httpd`, default `127.0.0.1:8796`)**:
+All Part 1 surfaces are **stdlib-only** (zero external runtime dependencies) and share `IntakeClient`, operating seamlessly against either local SQLite (`--db PATH` / `$IWQ_DB`) or a running `iwq-httpd` daemon (`--url http://127.0.0.1:8796`).
+
+- **CLI (`bin/iwq`)**:
+  - Core queue commands: `init`, `enqueue`, `list`, `show`, `claim`, `heartbeat`, `complete`, `fail`, `cancel`, `reap-expired`, `events`, `doctor`, `serve` — accepting `--db PATH` (`IWQ_DB`) and `--json`.
+  - Rapid & batch intake commands (`v0.2.0`): `add` (quick title/spec intake), `capture` (`$VISUAL`/`$EDITOR` Markdown handoff via `0600` temp file with `shlex.split` + `argv` execution, no `shell=True`), `ingest` (idempotent Markdown file or folder ingestion with YAML-style `---` frontmatter parsing and `--watch` polling), `tui`, and `gui`, supporting `--url` to target `iwq-httpd`.
+- **Terminal & Desktop UIs (`bin/iwq-tui`, `bin/iwq-gui`)**:
+  - `bin/iwq-tui` (`iwq tui`): zero-dependency `curses` TUI backed by headless `TuiController` with status presets (`all`, `pending`, `leased`, `completed`, `dead_letter`), search (`/`), quick-add (`n`), `$EDITOR` capture (`e`), cancel (`c`), reap (`R`), and `--db`/`--url`.
+  - `bin/iwq-gui` (`iwq gui`): native `tkinter`/`ttk` desktop GUI backed by headless `GuiViewModel` with idea list, capture form, spec/audit event inspector, cancel/reap actions, Web UI launcher, and `--db`/`--url`.
+- **Loopback HTTP + Web UI + SSE (`bin/iwq-httpd`, default `127.0.0.1:8796`)**:
   - Rejects non-loopback bind hosts (`validate_loopback_bind`), rejects non-loopback `Host` headers (`403`), and rejects `Sec-Fetch-Site` `cross-site`/`same-site` browser requests (`403`).
-  - Exposes `GET /health`, `GET/POST /v1/ideas`, `GET /v1/ideas/<id>`, `GET /v1/ideas/<id>/events`, `POST /v1/ideas/claim`, `POST /v1/ideas/<id>/{heartbeat,complete,fail,cancel}`, `POST /v1/reap`, and `POST /mcp`.
+  - Serves embedded zero-dependency Web Frontend at `GET /`, `GET /ui/app.css`, and `GET /ui/app.js` with `Content-Security-Policy: default-src 'self'`, `X-Content-Type-Options: nosniff`, and `Cache-Control: no-store`.
+  - Streams live audit events via `GET /v1/events/stream` (`text/event-stream`) with query parameters `since`, `max_events`, and `timeout`.
+  - Exposes REST/MCP endpoints: `GET /health` (`/healthz`), `GET/POST /v1/ideas`, `GET /v1/ideas/<id>`, `GET /v1/ideas/<id>/events`, `POST /v1/ideas/claim`, `POST /v1/ideas/<id>/{heartbeat,complete,fail,cancel}`, `POST /v1/reap`, and `POST /mcp`.
   - Full OpenAPI 3.1 contract in `contracts/iwq-openapi.yaml`.
-- **MCP (`bin/iwq-mcp` stdio & `POST /mcp`)**: Exposes JSON-RPC 2.0 tools `iwq_enqueue`, `iwq_list`, `iwq_show`, `iwq_claim`, `iwq_heartbeat`, `iwq_complete`, `iwq_fail`, `iwq_reap_expired`, and `iwq_events`.
+- **MCP (`bin/iwq-mcp` stdio & `POST /mcp`)**: Exposes JSON-RPC 2.0 tools `iwq_enqueue`, `iwq_list`, `iwq_show`, `iwq_claim`, `iwq_heartbeat`, `iwq_complete`, `iwq_fail`, `iwq_reap_expired`, `iwq_events`, and `iwq_cancel`.
 
 ---
 

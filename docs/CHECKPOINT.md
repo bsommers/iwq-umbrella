@@ -1,4 +1,4 @@
-# Checkpoint — IWQ System Baseline (`v0.1.0`)
+# Checkpoint — IWQ System Baseline (`v0.2.0`)
 
 - **Date**: 2026-12-19
 - **Workspace**: `~/src/software_dev/idea_work_queue`
@@ -13,7 +13,7 @@
 | Local Directory | GitHub Remote | Role |
 | --- | --- | --- |
 | `iwq-umbrella/` | `https://github.com/bsommers/iwq-umbrella` | Architecture, two-part `SPEC.md`, research, repo survey, schemas, OpenAPI contract |
-| `iwq/` | `https://github.com/bsommers/iwq` | Part 1: SQLite WAL durable queue, fencing epochs, CLI, `iwq-httpd` (`:8796`), `iwq-mcp`, Temporal contract |
+| `iwq/` | `https://github.com/bsommers/iwq` | Part 1: SQLite WAL durable queue, fencing epochs, stdlib intake (`add`/`capture`/`ingest`/`tui`/`gui`/`--url`), `bin/iwq-tui`, `bin/iwq-gui`, `iwq-httpd` (`:8796`, Web UI + SSE `/v1/events/stream`), `iwq-mcp` (incl. `iwq_cancel`), Temporal contract |
 | `dispatcher/` | `https://github.com/bsommers/iwq-dispatcher` | Part 2: Worker dispatcher (`iwq-dispatch`), registry client, `bilterm` playbooks/RPC, `darkos`/`cvm`/`mad`/`devvm`/`om1` adapters |
 
 ## Architectural Decisions Locked
@@ -22,6 +22,7 @@
 2. **Temporal** is modeled behind `QueueBackend` (`TemporalQueueBackend` Phase 2 adapter) due to host absence and Temporal SQLite single-node caveats.
 3. **HydraDB** is scoped strictly to Phase 3 read-side lineage/GraphRAG projection (`ADR-003`), never transactional queue locking.
 4. **Part 2 Dispatcher** treats `bilterm` as the terminal/agent control plane, resolves tools via `dboot-mcp`, and supports `darkos`, `cvm`, `mad`/`mads`, `prov-vm` (`*-devvm`), and `om1` remote Linux build offloading (`ADR-002`).
+5. **Part 1 `v0.2.0` Intake Surfaces** remain strictly stdlib-only via unified `IntakeClient` (`--db` or `--url`): CLI (`add`, `capture`, `ingest`), `bin/iwq-tui` (`curses`), `bin/iwq-gui` (`tkinter`), embedded Web UI (`/`, `/ui/app.css`, `/ui/app.js`, CSP `default-src 'self'`), SSE `/v1/events/stream`, and MCP `iwq_cancel`.
 
 ## Resumption Commands (After `/compact` or Fresh Session)
 

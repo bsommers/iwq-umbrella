@@ -43,6 +43,10 @@ class SchemasAndContractsTest(unittest.TestCase):
     def test_openapi_endpoints_present(self) -> None:
         openapi_text = (ROOT / "contracts/iwq-openapi.yaml").read_text(encoding="utf-8")
         for path in (
+            "/:",
+            "/ui/app.css:",
+            "/ui/app.js:",
+            "/v1/events/stream:",
             "/health:",
             "/v1/ideas:",
             "/v1/ideas/{idea_id}:",

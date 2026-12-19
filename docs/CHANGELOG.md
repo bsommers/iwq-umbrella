@@ -4,6 +4,13 @@ All notable changes to `iwq-umbrella` are documented in this file.
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.2.0] - 2026-12-19
+
+### Added
+- OpenAPI 3.1 contract (`contracts/iwq-openapi.yaml`) endpoints for the embedded Web Frontend (`GET /`, `GET /ui/app.css`, `GET /ui/app.js`) and Server-Sent Events stream (`GET /v1/events/stream` with `since`, `max_events`, and `timeout` query parameters).
+- Unit contract test assertions in `tests/unit/test_schemas_and_contracts.py` covering `/`, `/ui/app.css`, `/ui/app.js`, and `/v1/events/stream`.
+- `v0.2.0` intake surface specifications across `SPEC.md`, `docs/CONTRACTS.md`, `docs/ARCHITECTURE.md`, `docs/GETTING_STARTED.md`, and `docs/CHECKPOINT.md` for stdlib-only CLI (`add`, `capture`, `ingest`, `tui`, `gui`, `--url`), `bin/iwq-tui` (`curses`), `bin/iwq-gui` (`tkinter`), Web UI + SSE stream, and MCP tool `iwq_cancel`.
+
 ## [0.1.0] - 2026-12-19
 
 ### Added

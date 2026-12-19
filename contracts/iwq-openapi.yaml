@@ -1,12 +1,68 @@
 openapi: 3.1.0
 info:
   title: IWQ (Idea Work Queue) Loopback API
-  version: 0.1.0
-  description: Loopback HTTP REST + Streamable HTTP MCP interface for Part 1 (iwq-httpd).
+  version: 0.2.0
+  description: Loopback HTTP REST, Web Frontend, SSE stream, and Streamable HTTP MCP interface for Part 1 (iwq-httpd).
 servers:
   - url: http://127.0.0.1:8796
     description: Local loopback daemon
 paths:
+  /:
+    get:
+      summary: Serve embedded Web Frontend HTML
+      responses:
+        "200":
+          description: Web Frontend HTML document
+          content:
+            text/html:
+              schema:
+                type: string
+  /ui/app.css:
+    get:
+      summary: Serve embedded Web Frontend stylesheet
+      responses:
+        "200":
+          description: Web Frontend CSS stylesheet
+          content:
+            text/css:
+              schema:
+                type: string
+  /ui/app.js:
+    get:
+      summary: Serve embedded Web Frontend script
+      responses:
+        "200":
+          description: Web Frontend JavaScript bundle
+          content:
+            application/javascript:
+              schema:
+                type: string
+  /v1/events/stream:
+    get:
+      summary: Stream append-only IdeaEvent entries over Server-Sent Events (SSE)
+      parameters:
+        - name: since
+          in: query
+          schema:
+            type: integer
+            default: 0
+        - name: max_events
+          in: query
+          schema:
+            type: integer
+            default: 0
+        - name: timeout
+          in: query
+          schema:
+            type: number
+            default: 0
+      responses:
+        "200":
+          description: Server-Sent Events stream of IdeaEvent JSON payloads
+          content:
+            text/event-stream:
+              schema:
+                type: string
   /health:
     get:
       summary: Health check
