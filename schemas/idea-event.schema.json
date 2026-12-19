@@ -1,0 +1,56 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/bsommers/iwq-umbrella/schemas/idea-event.schema.json",
+  "title": "IdeaEvent",
+  "description": "Append-only audit ledger entry recorded in idea_events.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "event_id",
+    "idea_id",
+    "event_type",
+    "actor",
+    "lease_epoch",
+    "payload",
+    "created_at"
+  ],
+  "properties": {
+    "event_id": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "idea_id": {
+      "type": "string"
+    },
+    "event_type": {
+      "type": "string",
+      "enum": [
+        "enqueued",
+        "deduplicated",
+        "claimed",
+        "heartbeat",
+        "phase_changed",
+        "completed",
+        "failed",
+        "requeued",
+        "dead_lettered",
+        "cancelled",
+        "reaped"
+      ]
+    },
+    "actor": {
+      "type": "string"
+    },
+    "lease_epoch": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "payload": {
+      "type": "object"
+    },
+    "created_at": {
+      "type": "string",
+      "format": "date-time"
+    }
+  }
+}

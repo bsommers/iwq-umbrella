@@ -1,0 +1,37 @@
+# Verification artifacts
+target/verify/
+target/
+
+# Local I/O scratch directories
+output/*
+input/*
+!output/.gitkeep
+!input/.gitkeep
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+.pytest_cache/
+
+# Databases & WAL sidecars
+*.db
+*.db-wal
+*.db-shm
+*.sqlite
+*.sqlite3
+
+# Editor / OS
+.DS_Store
+*.swp
+*.swo
+.idea/
+.vscode/
+
+# Environment & secrets
+.env
+.env.*
+*.pem
+*.key

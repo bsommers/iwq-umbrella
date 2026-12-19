@@ -1,0 +1,135 @@
+openapi: 3.1.0
+info:
+  title: IWQ (Idea Work Queue) Loopback API
+  version: 0.1.0
+  description: Loopback HTTP REST + Streamable HTTP MCP interface for Part 1 (iwq-httpd).
+servers:
+  - url: http://127.0.0.1:8796
+    description: Local loopback daemon
+paths:
+  /health:
+    get:
+      summary: Health check
+      responses:
+        "200":
+          description: Healthy service status
+  /v1/ideas:
+    get:
+      summary: List queued ideas
+      parameters:
+        - name: status
+          in: query
+          schema:
+            type: string
+        - name: limit
+          in: query
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: List of IdeaItem records
+    post:
+      summary: Enqueue an idea (idempotent by idempotency_key)
+      responses:
+        "201":
+          description: Created new IdeaItem
+        "200":
+          description: Existing IdeaItem returned (deduplicated)
+  /v1/ideas/{idea_id}:
+    get:
+      summary: Fetch single IdeaItem
+      parameters:
+        - name: idea_id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: IdeaItem found
+        "404":
+          description: Not found
+  /v1/ideas/{idea_id}/events:
+    get:
+      summary: Fetch append-only IdeaEvent log for idea_id
+      parameters:
+        - name: idea_id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: List of IdeaEvent records
+  /v1/ideas/claim:
+    post:
+      summary: Atomically lease next highest-priority pending idea
+      responses:
+        "200":
+          description: LeaseClaim payload (claimed true or false)
+  /v1/ideas/{idea_id}/heartbeat:
+    post:
+      summary: Renew active lease and optionally advance active phase
+      parameters:
+        - name: idea_id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Lease renewed
+        "409":
+          description: FencingError (stale lease_epoch or mismatched worker_id)
+  /v1/ideas/{idea_id}/complete:
+    post:
+      summary: Complete leased idea (fenced by worker_id and lease_epoch)
+      parameters:
+        - name: idea_id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Idea completed
+        "409":
+          description: FencingError
+  /v1/ideas/{idea_id}/fail:
+    post:
+      summary: Record failure and requeue or dead-letter
+      parameters:
+        - name: idea_id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Failure recorded
+        "409":
+          description: FencingError
+  /v1/ideas/{idea_id}/cancel:
+    post:
+      summary: Cancel non-terminal idea
+      parameters:
+        - name: idea_id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Idea cancelled
+  /v1/reap:
+    post:
+      summary: Requeue or dead-letter expired active leases
+      responses:
+        "200":
+          description: Summary of reaped items
+  /mcp:
+    post:
+      summary: Streamable HTTP JSON-RPC 2.0 MCP endpoint
+      responses:
+        "200":
+          description: JSON-RPC 2.0 response

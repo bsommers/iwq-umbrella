@@ -1,0 +1,24 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/bsommers/iwq-umbrella/schemas/lease-claim.schema.json",
+  "title": "LeaseClaim",
+  "description": "Response payload returned by iwq claim with monotonic lease_epoch fencing token.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["claimed", "idea", "lease_epoch"],
+  "properties": {
+    "claimed": {
+      "type": "boolean"
+    },
+    "idea": {
+      "anyOf": [
+        { "$ref": "./idea-item.schema.json" },
+        { "type": "null" }
+      ]
+    },
+    "lease_epoch": {
+      "type": "integer",
+      "minimum": 0
+    }
+  }
+}
