@@ -1,19 +1,20 @@
 ---
-status: COMPLETE — v0.2.1/Phase 2/2b/3 pushed; Temporal & iwq-bilterm-daemon live
-next: `cd ~/src/software_dev/idea_work_queue/iwq-umbrella && ./scripts/verify.sh`
+status: COMPLETE — v0.2.1/v0.1.1 tagged; live Temporal, bilterm, and HydraDB verified
+next: Apply `docs/UPSTREAM_RECOMMENDATIONS.md` in upstream repos (Phase 4)
 depends: [iwq, iwq-dispatcher]
 ---
 
-# Checkpoint — IWQ System (`v0.2.1` + Live Temporal & `iwq-bilterm-daemon`)
+# Checkpoint — IWQ System (`v0.2.1` + Live Temporal, `bilterm`, and HydraDB)
 
-**Status:** COMPLETE — all three repos pushed to `origin/main`; `dboot-httpd`, `temporal-dev`, and `iwq-bilterm-daemon` active and verified live
+**Status:** COMPLETE — all three repos committed, tagged (`v0.2.1` on `iwq`, `v0.1.1` on `dispatcher`), and live-verified against `dboot-httpd`, `temporal-dev`, `iwq-bilterm-daemon`, and `iwq-hydradb`
 
-- **Date**: 2026-12-19
+- **Date**: 2026-12-21
 - **Workspace**: `~/src/software_dev/idea_work_queue`
 - **Active Host Services (systemd `--user`, enabled)**:
   - `dboot-httpd.service` — `http://127.0.0.1:8795` (`/health` HTTP 200 `ok: true`, `version: "0.2.0"`, `loopback_only: true`).
   - `temporal-dev.service` — `~/.local/bin/temporal` `v1.11.0` (Server `1.33.0`, UI `2.61.0`), gRPC `127.0.0.1:7233` (`default` namespace registered), Web UI `http://127.0.0.1:8233/` (HTTP 200), SQLite persistence at `~/.local/share/temporal/temporal-dev.db`.
   - `iwq-bilterm-daemon.service` — `~/.local/bin/bilterm --daemon --name iwq --host-ptys --http 127.0.0.1:8089` (`host_ptys: true`, bearer token `0600` at `$XDG_RUNTIME_DIR/bilterm/bilterm-http.token`). Note: port `8088` is occupied by host `nginx`, and pre-existing user `bilterm` daemons `main` (39 sessions) and `default` were left untouched.
+  - `iwq-hydradb` (Docker, `ghcr.io/hydra-db/hydradb:latest`) — `http://127.0.0.1:8443` (`GRAPH_ID=default`, `GRAPH_CELL_ID=cell-0`, Bolt `127.0.0.1:7687`, metrics `127.0.0.1:9090`, auth token at `/run/secrets/auth-token`).
 - **Temporal Python SDK Environment**:
   - `iwq/.venv` (gitignored, Python `3.13.7`) has editable `iwq[temporal]` with `temporalio==1.38.0`.
   - System `python3` remains strictly stdlib-only (`dependencies = []`, no `temporalio`).
@@ -28,8 +29,8 @@ All three repositories are clean and synced with `origin/main`:
 | Local Directory | GitHub Remote | Branch | Verified SHA | Sync | Status |
 | --- | --- | --- | --- | --- | --- |
 | `iwq-umbrella/` | `https://github.com/bsommers/iwq-umbrella` | `main` | `5331df2` (+ this checkpoint commit) | synced | Architecture, `SPEC.md`, research, repo survey, schemas, OpenAPI `0.2.0`, `CONTRACTS.md`, `CHANGELOG.md`, `CHECKPOINT.md` |
-| `iwq/` | `https://github.com/bsommers/iwq` | `main` | `bd96de9` | synced | `v0.2.1` + lazy module-level `_temporal_sdk_defs.py` (`temporalio==1.38.0` live-verified), SQLite clean close, YAML block lists, HydraDB lineage + CLI |
-| `dispatcher/` | `https://github.com/bsommers/iwq-dispatcher` | `main` | `6fdcea9` | synced | `v0.1.1` + `BILTERM_HTTP_URL` / `BILTERM_TOKEN_FILE` env defaults, loopback proxy bypass, `BiltermHttpClient` `playbook.run` RPC, `scripts/soak_test.py` |
+| `iwq/` | `https://github.com/bsommers/iwq` | `main` | `d7b434b` (`v0.2.1`) | synced | `v0.2.1` + HydraDB `/v1/graphs/{graph_id}/query` API batches/auth CLI + lazy `_temporal_sdk_defs.py` (`temporalio==1.38.0`) |
+| `dispatcher/` | `https://github.com/bsommers/iwq-dispatcher` | `main` | `53b96ef` (`v0.1.1`) | synced | `v0.1.1` + `--mode live-bilterm` soak test, `BILTERM_HTTP_URL` / `BILTERM_TOKEN_FILE` env defaults, loopback bypass |
 
 ## Done This Session (with evidence)
 
@@ -49,12 +50,14 @@ All three repositories are clean and synced with `origin/main`:
 ## Baseline Verification Results
 
 - `iwq/scripts/verify.sh` (stdlib `python3`) — exit 0: `smoke: PASS`, `unit: PASS`, `integration: PASS`
-- `python3 -W error::ResourceWarning -m unittest discover -s iwq/tests -t iwq -v` — exit 0: `Ran 45 tests in 4.945s — OK`
+- `python3 -W error::ResourceWarning -m unittest discover -s iwq/tests -t iwq -v` — exit 0: `Ran 47 tests in 5.502s — OK`
 - Live Temporal (`iwq/.venv/bin/python` vs `127.0.0.1:7233`) — exit 0: `awaiting_approval` -> `approve_ship` -> `completed` (`event_count: 9`)
+- Live HydraDB (`iwq-hydradb` `http://127.0.0.1:8443`, `graph=default`, `cell=cell-0`) — exit 0: `projected: true`, `hydradb_api_mode: "hydradb"`, `hydradb_batches: 8`, `nodes: 5`, `edges: 5`, `new_cursor: 3`; read-back query returned `gql_status: "00000"` (`status: "completed"`)
 - `dispatcher/scripts/verify.sh` — exit 0: `smoke: PASS`, `unit: PASS`, `integration: PASS`
-- `python3 -W error::ResourceWarning -m unittest discover -s dispatcher/tests -t dispatcher -v` — exit 0: `Ran 14 tests in 3.416s — OK`
+- `python3 -W error::ResourceWarning -m unittest discover -s dispatcher/tests -t dispatcher -v` — exit 0: `Ran 14 tests in 3.461s — OK`
 - Live `BiltermHttpClient` (`BILTERM_HTTP_URL=http://127.0.0.1:8089`) — `is_available: True`, `host_ptys: True`, `panes: 1`
-- `python3 -W error::ResourceWarning dispatcher/scripts/soak_test.py --jobs 10 --concurrency 4 --mode mock-bilterm --json` — exit 0: `ok: true, completed: 10, resource_warnings: 0`
+- `python3 -W error::ResourceWarning dispatcher/scripts/soak_test.py --jobs 10 --concurrency 4 --mode mock-bilterm --json` — exit 0: `ok: true, completed: 10, bilterm_rpc_calls: 10, resource_warnings: 0`
+- `BILTERM_HTTP_URL=http://127.0.0.1:8089 BILTERM_TOKEN_FILE=/run/user/1000/bilterm/bilterm-http.token python3 -W error::ResourceWarning dispatcher/scripts/soak_test.py --jobs 10 --concurrency 4 --mode live-bilterm --json` — exit 0: `ok: true, completed: 10, bilterm_rpc_calls: 10, lineage_nodes: 32, lineage_edges: 66, resource_warnings: 0, elapsed_sec: 0.6947`
 - `iwq-umbrella/scripts/verify.sh` — exit 0: `smoke: PASS`, `unit: PASS`
 
 ## Known Quirks & Dead Ends
