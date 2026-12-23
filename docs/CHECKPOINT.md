@@ -72,7 +72,7 @@ All three repositories are clean and synced with `origin/main`:
 1. Phase 4 edits committed locally in 4 upstream repos (not pushed yet):
    - `~/src/tools/repo-index` (`main`): `c1171fa` — `--extra-root` + non-`~/src` seed path discovery + `local_path` in `src/repo_index/dboot_catalog.py` (`9 tests OK`).
    - `~/src/swe-skills-2` (`feat/preparing-full-releases`): `fac0c1c` — added `remote`/`capabilities` for `darkos`, `bilterm`, `cvm`, `mad`, `mads`, and curated entries for `aibterm`, `iwq-umbrella`, `iwq`, `iwq-dispatcher` (`docs/CHECKPOINT.md` left uncommitted).
-   - `~/src/dboot` (`main`, ahead 3): `ef705bd` — added `iwq`, `iwq-http`, `iwq-httpd` to `templates/mcp-mesh.example.json`, plus systemd/launchd templates (`7 tests OK`).
+   - `~/src/dboot` (`main`, pushed): `9962f6e` (rebased onto `5212114`) — added `iwq`, `iwq-http`, `iwq-httpd` to `templates/mcp-mesh.example.json`, plus systemd/launchd templates (`7 tests OK`).
    - `~/darkos` (`feat/make-and-bootstrap`): `bb560d3` — added `src/darkos/make/iwq_hook.py`, `--iwq-lease` + `IWQ_*` env heartbeats in `make_cmd.py`/`flow.py`, `test/test_iwq_hook.py` (`2 tests OK`; `.tracker/` and `docs/CHECKPOINT.md` left uncommitted).
 2. Left uncommitted on purpose:
    - `~/src/ai/bilterm` (`main`, behind 68 with active session + dirty docs): `src/cli/mod.rs` and `src/cli/dispatch_cmd.rs` (`--iwq-lease` + `IWQ_*` forwarding into `pane.spawn`; `cargo test --lib parses_dispatch_and_pane_spawn_cli_commands` -> `1 passed`).
