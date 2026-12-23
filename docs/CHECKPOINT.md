@@ -8,7 +8,7 @@ depends: [iwq, iwq-dispatcher]
 
 **Status:** COMPLETE — all three repos committed, tagged (`v0.2.1` on `iwq`, `v0.1.1` on `dispatcher`), and live-verified against `dboot-httpd`, `temporal-dev`, `iwq-bilterm-daemon`, and `iwq-hydradb`
 
-- **Date**: 2026-12-21
+- **Date**: 2026-12-23
 - **Workspace**: `~/src/software_dev/idea_work_queue`
 - **Active Host Services (systemd `--user`, enabled)**:
   - `dboot-httpd.service` — `http://127.0.0.1:8795` (`/health` HTTP 200 `ok: true`, `version: "0.2.0"`, `loopback_only: true`).
@@ -28,7 +28,7 @@ All three repositories are clean and synced with `origin/main`:
 
 | Local Directory | GitHub Remote | Branch | Verified SHA | Sync | Status |
 | --- | --- | --- | --- | --- | --- |
-| `iwq-umbrella/` | `https://github.com/bsommers/iwq-umbrella` | `main` | `5331df2` (+ this checkpoint commit) | synced | Architecture, `SPEC.md`, research, repo survey, schemas, OpenAPI `0.2.0`, `CONTRACTS.md`, `CHANGELOG.md`, `CHECKPOINT.md` |
+| `iwq-umbrella/` | `https://github.com/bsommers/iwq-umbrella` | `main` | `383c460` (+ this checkpoint commit) | synced | Architecture, `SPEC.md`, research, repo survey, schemas, OpenAPI `0.2.0`, `CONTRACTS.md`, `CHANGELOG.md`, `CHECKPOINT.md` |
 | `iwq/` | `https://github.com/bsommers/iwq` | `main` | `d7b434b` (`v0.2.1`) | synced | `v0.2.1` + HydraDB `/v1/graphs/{graph_id}/query` API batches/auth CLI + lazy `_temporal_sdk_defs.py` (`temporalio==1.38.0`) |
 | `dispatcher/` | `https://github.com/bsommers/iwq-dispatcher` | `main` | `53b96ef` (`v0.1.1`) | synced | `v0.1.1` + `--mode live-bilterm` soak test, `BILTERM_HTTP_URL` / `BILTERM_TOKEN_FILE` env defaults, loopback bypass |
 
@@ -69,10 +69,11 @@ All three repositories are clean and synced with `origin/main`:
 
 ## Next Steps (Optional Follow-Ups)
 
-1. Phase 4 edits committed locally in 4 upstream repos (not pushed yet):
-   - `~/src/tools/repo-index` (`main`): `c1171fa` — `--extra-root` + non-`~/src` seed path discovery + `local_path` in `src/repo_index/dboot_catalog.py` (`9 tests OK`).
-   - `~/src/swe-skills-2` (`feat/preparing-full-releases`): `fac0c1c` — added `remote`/`capabilities` for `darkos`, `bilterm`, `cvm`, `mad`, `mads`, and curated entries for `aibterm`, `iwq-umbrella`, `iwq`, `iwq-dispatcher` (`docs/CHECKPOINT.md` left uncommitted).
-   - `~/src/dboot` (`main`, pushed): `9962f6e` (rebased onto `5212114`) — added `iwq`, `iwq-http`, `iwq-httpd` to `templates/mcp-mesh.example.json`, plus systemd/launchd templates (`7 tests OK`).
-   - `~/darkos` (`feat/make-and-bootstrap`): `bb560d3` — added `src/darkos/make/iwq_hook.py`, `--iwq-lease` + `IWQ_*` env heartbeats in `make_cmd.py`/`flow.py`, `test/test_iwq_hook.py` (`2 tests OK`; `.tracker/` and `docs/CHECKPOINT.md` left uncommitted).
-2. Left uncommitted on purpose:
+1. Phase 4 edits committed & pushed (`origin/main`):
+   - `~/src/tools/repo-index` (`main`, synced): `c1171fa` — `--extra-root` + non-`~/src` seed path discovery + `local_path` in `src/repo_index/dboot_catalog.py` (`9 tests OK`).
+   - `~/src/dboot` (`main`, synced): `9962f6e` (rebased onto `5212114`) — added `iwq`, `iwq-http`, `iwq-httpd` to `templates/mcp-mesh.example.json`, plus systemd/launchd templates (`7 tests OK`).
+2. Phase 4 edits committed locally (held on feature branches):
+   - `~/src/swe-skills-2` (`feat/preparing-full-releases`, ahead 1): `fac0c1c` — added `remote`/`capabilities` for `darkos`, `bilterm`, `cvm`, `mad`, `mads`, and curated entries for `aibterm`, `iwq-umbrella`, `iwq`, `iwq-dispatcher` (`docs/CHECKPOINT.md` left uncommitted).
+   - `~/darkos` (`feat/make-and-bootstrap`, ahead 1): `bb560d3` — added `src/darkos/make/iwq_hook.py`, `--iwq-lease` + `IWQ_*` env heartbeats in `make_cmd.py`/`flow.py`, `test/test_iwq_hook.py` (`2 tests OK`; `.tracker/` and `docs/CHECKPOINT.md` left uncommitted).
+3. Left uncommitted on purpose:
    - `~/src/ai/bilterm` (`main`, behind 68 with active session + dirty docs): `src/cli/mod.rs` and `src/cli/dispatch_cmd.rs` (`--iwq-lease` + `IWQ_*` forwarding into `pane.spawn`; `cargo test --lib parses_dispatch_and_pane_spawn_cli_commands` -> `1 passed`).
