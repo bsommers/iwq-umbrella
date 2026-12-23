@@ -1,6 +1,6 @@
 ---
-status: COMPLETE — v0.2.1/v0.1.1 tagged; live Temporal, bilterm, and HydraDB verified
-next: Apply `docs/UPSTREAM_RECOMMENDATIONS.md` in upstream repos (Phase 4)
+status: COMPLETE — v0.2.1/v0.1.1 tagged; live Temporal, bilterm, HydraDB verified; Phase 4 committed in 4 upstream repos (bilterm left uncommitted)
+next: Coordinate bilterm Phase 4 diff (`src/cli/mod.rs`, `src/cli/dispatch_cmd.rs`) with active bilterm session, then decide on pushing upstream branches
 depends: [iwq, iwq-dispatcher]
 ---
 
@@ -69,7 +69,10 @@ All three repositories are clean and synced with `origin/main`:
 
 ## Next Steps (Optional Follow-Ups)
 
-1. `cd ~/src/software_dev/idea_work_queue/iwq-umbrella && ./scripts/verify.sh`
-2. Tag releases if desired (`v0.2.1` on `iwq`, `v0.1.1` on `dispatcher`).
-3. **Phase 3 live**: Provision HydraDB (`graph-node`) and point `iwq lineage project --hydradb-url http://127.0.0.1:<port>` at it.
-4. **Phase 4**: Apply `docs/UPSTREAM_RECOMMENDATIONS.md` changes in `repo-index`, `swe-skills-2`, `dboot`, `bilterm`, and `darkos`.
+1. Phase 4 edits committed locally in 4 upstream repos (not pushed yet):
+   - `~/src/tools/repo-index` (`main`): `c1171fa` — `--extra-root` + non-`~/src` seed path discovery + `local_path` in `src/repo_index/dboot_catalog.py` (`9 tests OK`).
+   - `~/src/swe-skills-2` (`feat/preparing-full-releases`): `fac0c1c` — added `remote`/`capabilities` for `darkos`, `bilterm`, `cvm`, `mad`, `mads`, and curated entries for `aibterm`, `iwq-umbrella`, `iwq`, `iwq-dispatcher` (`docs/CHECKPOINT.md` left uncommitted).
+   - `~/src/dboot` (`main`, ahead 3): `ef705bd` — added `iwq`, `iwq-http`, `iwq-httpd` to `templates/mcp-mesh.example.json`, plus systemd/launchd templates (`7 tests OK`).
+   - `~/darkos` (`feat/make-and-bootstrap`): `bb560d3` — added `src/darkos/make/iwq_hook.py`, `--iwq-lease` + `IWQ_*` env heartbeats in `make_cmd.py`/`flow.py`, `test/test_iwq_hook.py` (`2 tests OK`; `.tracker/` and `docs/CHECKPOINT.md` left uncommitted).
+2. Left uncommitted on purpose:
+   - `~/src/ai/bilterm` (`main`, behind 68 with active session + dirty docs): `src/cli/mod.rs` and `src/cli/dispatch_cmd.rs` (`--iwq-lease` + `IWQ_*` forwarding into `pane.spawn`; `cargo test --lib parses_dispatch_and_pane_spawn_cli_commands` -> `1 passed`).
