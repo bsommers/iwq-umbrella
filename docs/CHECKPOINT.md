@@ -1,6 +1,6 @@
 ---
-status: COMPLETE — v0.2.1/v0.1.1 tagged; live Temporal, bilterm, HydraDB verified; Phase 4 committed in 4 upstream repos (bilterm left uncommitted)
-next: Coordinate bilterm Phase 4 diff (`src/cli/mod.rs`, `src/cli/dispatch_cmd.rs`) with active bilterm session, then decide on pushing upstream branches
+status: COMPLETE — v0.2.1/v0.1.1 tagged; live Temporal, bilterm, HydraDB verified; Phase 4 upstream branches pushed; bilterm --iwq-lease reverted upstream (`09ab97e`) until receiver exists
+next: None required; optionally implement bilterm receiver for `--iwq-lease` and re-apply `feat/iwq-lease` (`9bfc662`)
 depends: [iwq, iwq-dispatcher]
 ---
 
@@ -8,7 +8,7 @@ depends: [iwq, iwq-dispatcher]
 
 **Status:** COMPLETE — all three repos committed, tagged (`v0.2.1` on `iwq`, `v0.1.1` on `dispatcher`), and live-verified against `dboot-httpd`, `temporal-dev`, `iwq-bilterm-daemon`, and `iwq-hydradb`
 
-- **Date**: 2026-12-23
+- **Date**: 2026-12-25
 - **Workspace**: `~/src/software_dev/idea_work_queue`
 - **Active Host Services (systemd `--user`, enabled)**:
   - `dboot-httpd.service` — `http://127.0.0.1:8795` (`/health` HTTP 200 `ok: true`, `version: "0.2.0"`, `loopback_only: true`).
@@ -72,8 +72,9 @@ All three repositories are clean and synced with `origin/main`:
 1. Phase 4 edits committed & pushed (`origin/main`):
    - `~/src/tools/repo-index` (`main`, synced): `c1171fa` — `--extra-root` + non-`~/src` seed path discovery + `local_path` in `src/repo_index/dboot_catalog.py` (`9 tests OK`).
    - `~/src/dboot` (`main`, synced): `9962f6e` (rebased onto `5212114`) — added `iwq`, `iwq-http`, `iwq-httpd` to `templates/mcp-mesh.example.json`, plus systemd/launchd templates (`7 tests OK`).
-2. Phase 4 edits committed locally (held on feature branches):
-   - `~/src/swe-skills-2` (`feat/preparing-full-releases`, ahead 1): `fac0c1c` — added `remote`/`capabilities` for `darkos`, `bilterm`, `cvm`, `mad`, `mads`, and curated entries for `aibterm`, `iwq-umbrella`, `iwq`, `iwq-dispatcher` (`docs/CHECKPOINT.md` left uncommitted).
-   - `~/darkos` (`feat/make-and-bootstrap`, ahead 1): `bb560d3` — added `src/darkos/make/iwq_hook.py`, `--iwq-lease` + `IWQ_*` env heartbeats in `make_cmd.py`/`flow.py`, `test/test_iwq_hook.py` (`2 tests OK`; `.tracker/` and `docs/CHECKPOINT.md` left uncommitted).
-3. Left uncommitted on purpose:
-   - `~/src/ai/bilterm` (`main`, behind 68 with active session + dirty docs): `src/cli/mod.rs` and `src/cli/dispatch_cmd.rs` (`--iwq-lease` + `IWQ_*` forwarding into `pane.spawn`; `cargo test --lib parses_dispatch_and_pane_spawn_cli_commands` -> `1 passed`).
+2. Phase 4 edits pushed on feature branches:
+   - `~/src/swe-skills-2` (`feat/preparing-full-releases`, synced): `fac0c1c` — added `remote`/`capabilities` for `darkos`, `bilterm`, `cvm`, `mad`, `mads`, and curated entries for `aibterm`, `iwq-umbrella`, `iwq`, `iwq-dispatcher` (`docs/CHECKPOINT.md` left uncommitted).
+   - `~/darkos` (`feat/make-and-bootstrap`, synced): `bb560d3` — added `src/darkos/make/iwq_hook.py`, `--iwq-lease` + `IWQ_*` env heartbeats in `make_cmd.py`/`flow.py`, `test/test_iwq_hook.py` (`2 tests OK`; `.tracker/` and `docs/CHECKPOINT.md` left uncommitted).
+3. `~/src/ai/bilterm` (`main`, behind 119, dirty docs left untouched):
+   - The `--iwq-lease` + `IWQ_*` diff in `src/cli/mod.rs` and `src/cli/dispatch_cmd.rs` was already committed on `feat/iwq-lease` (`9bfc662`) and intentionally reverted on `origin/main` (`09ab97e`: `revert: leave --iwq-lease out until a receiver reads it`). Left local working copy untouched.
+4. Sub-repo checkpoints (`iwq/docs/CHECKPOINT.md`, `dispatcher/docs/CHECKPOINT.md`) refreshed to `v0.2.1` / `v0.1.1`.
